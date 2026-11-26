@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ずごマニアクイズ</title>
+<meta property="og:title" content="ずごマニアクイズ">
+<meta property="og:description" content="ずごのこと、どれだけ知ってる？全30問からランダム10問の4択クイズ！">
+<meta property="og:image" content="assets/zugo.jpg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #1b2a52 0%, #0a0f24 55%, #05070f 100%);
+    color: #f2ead8;
+    padding: 18px 14px 40px;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  .hidden { display: none !important; }
+
+  /* ---------- top ---------- */
+  .hero { text-align: center; margin-top: 6px; }
+  .hero img {
+    width: 168px; height: 168px; object-fit: cover; border-radius: 50%;
+    border: 3px solid #d9a92f; box-shadow: 0 0 28px rgba(217,169,47,.45);
+  }
+  h1.title {
+    margin-top: 14px; font-size: 34px; letter-spacing: .06em; color: #ffd94d;
+    text-shadow: 0 2px 0 #7a5b00, 0 0 22px rgba(255,217,77,.35);
+  }
+  .tagline { margin-top: 6px; font-size: 15px; color: #cfd8ff; }
+  .panel {
+    margin-top: 18px; background: rgba(16, 22, 48, .82);
+    border: 1px solid rgba(217,169,47,.5); border-radius: 14px; padding: 16px;
+  }
+  .panel h2 { font-size: 16px; color: #ffd94d; margin-bottom: 10px; letter-spacing: .05em; }
+  .howto { font-size: 13.5px; line-height: 1.75; color: #e8e2cf; }
+  .name-row { display: flex; gap: 8px; margin-top: 4px; }
+  .name-row input {
+    flex: 1; min-width: 0; font-size: 16px; padding: 12px; border-radius: 10px;
+    border: 1px solid #54608f; background: #0a0f24; color: #fff;
+  }
+  .btn {
+    display: block; width: 100%; border: none; cursor: pointer; border-radius: 12px;
+    font-size: 17px; font-weight: 700; padding: 14px 12px; letter-spacing: .04em;
+  }
+  .btn-gold { background: linear-gradient(180deg, #ffe066, #d9a92f); color: #231a00; box-shadow: 0 4px 0 #7a5b00; }
+  .btn-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 #7a5b00; }
+  .btn-sub { background: #232c52; color: #cfd8ff; border: 1px solid #54608f; font-size: 14px; padding: 11px; }
+  .start-btn { margin-top: 14px; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+  .titles { font-size: 13px; line-height: 1.9; color: #e8e2cf; }
+  .titles b { color: #ffd94d; }
+
+  /* ---------- ranking ---------- */
+  .rank-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 4px;
+    border-bottom: 1px dashed rgba(217,169,47,.25); font-size: 14px;
+  }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-no { width: 30px; text-align: center; font-weight: 700; color: #ffd94d; flex: none; }
+  .rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-score { text-align: right; flex: none; }
+  .rank-score .big { font-size: 16px; font-weight: 700; color: #ffd94d; }
+  .rank-score .small { display: block; font-size: 11px; color: #aab4e8; }
+  .rank-empty { font-size: 13px; color: #aab4e8; padding: 6px 4px; }
+
+  /* ---------- game ---------- */
+  .progress { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .progress .label { font-size: 13px; color: #cfd8ff; flex: none; }
+  .bar { flex: 1; height: 10px; border-radius: 6px; background: #232c52; overflow: hidden; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, #d9a92f, #ffd94d); width: 0%; transition: width .3s; }
+  .score-chip { font-size: 13px; color: #ffd94d; flex: none; font-weight: 700; }
+  .q-card {
+    margin-top: 14px; background: rgba(16, 22, 48, .9);
+    border: 1px solid rgba(217,169,47,.55); border-radius: 14px; padding: 20px 16px;
+  }
+  .q-text { font-size: 20px; font-weight: 700; line-height: 1.55; }
+  .choices { margin-top: 16px; display: grid; gap: 10px; }
+  .choice {
+    text-align: left; font-size: 16px; padding: 14px; border-radius: 12px; cursor: pointer;
+    background: #1a2347; color: #fff; border: 1px solid #54608f; line-height: 1.45;
+  }
+  .choice:active { filter: brightness(1.25); }
+  .choice.correct { background: #14532d; border-color: #4ade80; }
+  .choice.wrong { background: #5b1a1a; border-color: #f87171; }
+  .choice.dim { opacity: .55; }
+  .choice:disabled { cursor: default; }
+  .feedback { margin-top: 14px; border-radius: 12px; padding: 14px; font-size: 14.5px; line-height: 1.7; }
+  .feedback.ok { background: rgba(20, 83, 45, .35); border: 1px solid #4ade80; }
+  .feedback.ng { background: rgba(91, 26, 26, .35); border: 1px solid #f87171; }
+  .feedback .verdict { font-size: 17px; font-weight: 700; }
+  .feedback .ep { margin-top: 6px; color: #ffe9a8; }
+  .feedback .ep::before { content: "ずごコメント："; font-weight: 700; color: #ffd94d; }
+  .next-btn { margin-top: 14px; }
+
+  /* ---------- result ---------- */
+  .result-big { text-align: center; margin-top: 8px; }
+  .result-big .num { font-size: 54px; font-weight: 800; color: #ffd94d; text-shadow: 0 0 24px rgba(255,217,77,.4); }
+  .result-big .num small { font-size: 22px; color: #cfd8ff; }
+  .result-title {
+    margin-top: 10px; display: inline-block; font-size: 22px; font-weight: 800; color: #231a00;
+    background: linear-gradient(180deg, #ffe066, #d9a92f); border-radius: 999px; padding: 8px 22px;
+  }
+  .result-sub { margin-top: 10px; font-size: 13.5px; color: #cfd8ff; }
+  .share-box {
+    margin-top: 8px; background: #0a0f24; border: 1px solid #54608f; border-radius: 10px;
+    padding: 12px; font-size: 13.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-all;
+  }
+  .btn-row { display: grid; gap: 10px; margin-top: 14px; }
+  .footer-note { margin-top: 22px; text-align: center; font-size: 12px; color: #7782b8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== TOP ===== -->
+  <section id="screen-top">
+    <div class="hero">
+      <img src="assets/zugo.jpg" alt="ずご">
+      <h1 class="title">ずごマニアクイズ</h1>
+      <p class="tagline">ずごのこと、どれだけ知ってる？</p>
+    </div>
+
+    <div class="panel">
+      <h2>あそびかた</h2>
+      <p class="howto">
+        ずごにまつわる4択クイズ。全30問の中からランダムで10問出題されるよ。<br>
+        答えると、ずご本人のコメント（エピソード）が読める。<br>
+        正解数が多いほど称号が上がる。目指せ、ずごマスター！
+      </p>
+      <div class="titles" style="margin-top:10px;">
+        10問正解 … <b>ずごマスター</b><br>
+        8〜9問 … <b>ずご博士</b>／6〜7問 … <b>よくない大人</b><br>
+        4〜5問 … <b>ずご見習い</b>／0〜3問 … <b>ずごに遊ばれた</b>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>名前を入れてスタート</h2>
+      <div class="name-row">
+        <input id="name-input" type="text" maxlength="24" placeholder="名前（ランキング用）" autocomplete="off">
+      </div>
+      <button class="btn btn-gold start-btn" id="start-btn">クイズスタート！</button>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 ランキング（ベストスコア）</h2>
+      <div id="top-ranking"><p class="rank-empty">読み込み中…</p></div>
+    </div>
+  </section>
+
+  <!-- ===== GAME ===== -->
+  <section id="screen-game" class="hidden">
+    <div class="progress">
+      <span class="label" id="q-progress">第1問 / 10</span>
+      <div class="bar"><div id="q-bar"></div></div>
+      <span class="score-chip" id="q-score">⭕ 0</span>
+    </div>
+    <div class="q-card">
+      <p class="q-text" id="q-text"></p>
+      <div class="choices" id="q-choices"></div>
+      <div class="feedback hidden" id="q-feedback"></div>
+      <button class="btn btn-gold next-btn hidden" id="next-btn">次の問題へ</button>
+    </div>
+  </section>
+
+  <!-- ===== RESULT ===== -->
+  <section id="screen-result" class="hidden">
+    <div class="result-big">
+      <div class="num"><span id="r-correct">0</span><small> / 10問正解</small></div>
+      <div><span class="result-title" id="r-title">ずご見習い</span></div>
+      <p class="result-sub" id="r-sub"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Xに投稿する</h2>
+      <div class="share-box" id="share-text"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold" id="copy-btn">投稿文をコピー</button>
+      </div>
+    </div>
+
+    <div class="panel" id="my-panel">
+      <h2>あなたの記録</h2>
+      <div id="my-runs"><p class="rank-empty">記録を登録中…</p></div>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 ランキング（ベストスコア）</h2>
+      <div id="result-ranking"><p class="rank-empty">読み込み中…</p></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-gold" id="again-btn">もう一度挑戦</button>
+      <button class="btn btn-sub" id="back-btn">トップに戻る</button>
+    </div>
+  </section>
+
+  <p class="footer-note">ずごマニアクイズ ／ 問題は全30問・ランダム出題</p>
+</div>
+
+<script>
+const QUESTIONS = [
+  { q: "ずごが一番好きな食べ物は？", a: "ラーメン", d: ["寿司", "焼肉", "カレーライス"], ep: "特に好きなのが、青島食堂のチャーシューメン。" },
+  { q: "休みの日に一番よくやることは？", a: "競馬", d: ["ボートレース", "サウナ", "ポーカー"], ep: "この四つは全部正解なんだけど、特に一番やると言ったら、競馬になります。" },
+  { q: "競馬で一番思い出に残っているレースは？", a: "2018年の秋華賞", d: ["2018年の桜花賞", "2018年のオークス", "2019年の有馬記念"], ep: "目の前で三冠達成を見れたから。" },
+  { q: "子どもの頃の将来の夢は？", a: "書道の先生", d: ["画家", "漫画家", "サッカー選手"], ep: "書道教室で一番いい賞を取って褒められたから。" },
+  { q: "カラオケでよく歌う曲、十八番は？", a: "サザンオールスターズ「ブルーヘブン」", d: ["サザンオールスターズ「真夏の果実」", "サザンオールスターズ「TSUNAMI」", "サザンオールスターズ「いとしのエリー」"], ep: "家出してた時にめっちゃ聞いてたから。" },
+  { q: "一番好きな競馬場は？", a: "新潟競馬場", d: ["京都競馬場", "東京競馬場", "中山競馬場"], ep: "どこにもない千直があるし、地元だから。" },
+  { q: "一番好きなお酒は？", a: "フグのヒレ酒", d: ["ビール", "ハイボール", "ウーロンハイ"], ep: "普段は飲まないけど、冬の時期だけは飲む。温まるし、冬の味覚と相性抜群。" },
+  { q: "学生時代の部活は？", a: "バレーボール", d: ["野球", "サッカー", "バスケットボール"], ep: "ポジションはセンター。" },
+  { q: "一番好きな馬は？", a: "アーモンドアイ", d: ["ジェンティルドンナ", "ブエナビスタ", "ウオッカ"], ep: "三冠牝馬達成を生で見たから。ダービーにも出てほしかった。" },
+  { q: "今、一番欲しいものは？", a: "時間", d: ["お金", "健康", "自由"], ep: "まともな休みがないから。" },
+  { q: "座右の銘は？", a: "温故知新", d: ["一期一会", "七転八起", "継続は力なり"], ep: "先人には敬意を払いながら、なぎ倒していく。" },
+  { q: "一番好きな地方競馬場は？", a: "ばんえい競馬（帯広）", d: ["大井競馬場", "川崎競馬場", "高知競馬場"], ep: "ゴール目前で座り込んでしまった馬を見てから虜。癒やししかない。" },
+  { q: "一番好きなおにぎりの具は？", a: "鮭", d: ["梅", "ツナマヨ", "明太子"], ep: "おにぎりって何個でも食べれるよね？" },
+  { q: "一番好きな漫画やアニメは？", a: "ワンピース", d: ["ドラゴンボール", "スラムダンク", "名探偵コナン"], ep: "雷蔵を匿ってたシーンは泣いた。" },
+  { q: "一番好きな季節は？", a: "冬", d: ["春", "夏", "秋"], ep: "冬生まれの雪国育ち。" },
+  { q: "一番得意な料理は？", a: "パスタ", d: ["カレーライス", "チャーハン", "オムライス"], ep: "松茸のお吸いもので和えるだけ。" },
+  { q: "一番好きなゲームは？", a: "ポーカー", d: ["麻雀", "ブラックジャック", "大富豪"], ep: "大型大会で2回インマネしてます。" },
+  { q: "一番好きなサウナは？", a: "スパメッツァおおたか（竜泉寺の湯）", d: ["スカイスパYOKOHAMA", "サウナしきじ", "草加健康センター"], ep: "あそこは楽園だ。" },
+  { q: "一番好きな映画は？", a: "パール・ハーバー", d: ["アルマゲドン", "タイタニック", "プライベート・ライアン"], ep: "女は怖い。" },
+  { q: "一番好きなお笑い芸人は？", a: "小籔千豊", d: ["千原ジュニア", "ケンドーコバヤシ", "有吉弘行"], ep: "ポーカー大会でお会いして、サインを書いて頂きました。" },
+  { q: "一番よく行くコンビニは？", a: "ミニストップ", d: ["セブン-イレブン", "ファミリーマート", "ローソン"], ep: "近いから。" },
+  { q: "一番好きな色は？", a: "緑", d: ["青", "赤", "黒"], ep: "レゲエにハマってたから。" },
+  { q: "一番好きな数字は？", a: "25", d: ["7", "3", "11"], ep: "ずごだから。" },
+  { q: "一番好きな寿司ネタは？", a: "ウニ", d: ["マグロ", "イクラ", "エビ"], ep: "嫁の食わず嫌いを直した。" },
+  { q: "一番好きな鍋料理は？", a: "火鍋", d: ["しゃぶしゃぶ", "すき焼き", "もつ鍋"], ep: "小肥羊大好き。" },
+  { q: "一番好きなアイスの味は？", a: "クッキー＆クリーム", d: ["バニラ", "チョコレート", "抹茶"], ep: "ハーゲンダッツのが好き。" },
+  { q: "佐渡で一番好きな食べ物は？", a: "いか", d: ["ブリ", "牡蠣", "アワビ"], ep: "いかの肝入り寿司。" },
+  { q: "学生時代、一番好きだった科目は？", a: "化学", d: ["数学", "英語", "体育"], ep: "PV＝nRT。" },
+  { q: "一番好きな四字熟語は？", a: "一期一会", d: ["温故知新", "七転八起", "一石二鳥"], ep: "Xも現実も大切にしてる。" },
+  { q: "今一番叶えたい夢は？", a: "転職", d: ["大企業の社長になる", "プロゲーマーになる", "政治家になる"], ep: "時間がとれないのが、しんどい。" },
+];
+const GAME_LEN = 10;
+
+function titleFor(c) {
+  if (c >= 10) return "ずごマスター";
+  if (c >= 8) return "ずご博士";
+  if (c >= 6) return "よくない大人";
+  if (c >= 4) return "ずご見習い";
+  return "ずごに遊ばれた";
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+const $ = (id) => document.getElementById(id);
+function show(screen) {
+  ["screen-top", "screen-game", "screen-result"].forEach((s) => $(s).classList.toggle("hidden", s !== screen));
+  window.scrollTo(0, 0);
+}
+
+/* ---------- state ---------- */
+let playerName = localStorage.getItem("zq_name") || "";
+let gameQs = [];
+let qIndex = 0;
+let correctCount = 0;
+let startAt = 0;
+let answered = false;
+
+$("name-input").value = playerName;
+
+/* ---------- ranking ---------- */
+function rankRows(entries) {
+  if (!entries || !entries.length) return '<p class="rank-empty">まだ記録がありません。最初の挑戦者になろう！</p>';
+  const medals = ["🥇", "🥈", "🥉"];
+  return entries.map((e) => {
+    const no = medals[e.rank - 1] || e.rank + "位";
+    const score = e.correct === null || e.correct === undefined ? "" :
+      '<span class="big">' + e.correct + '問正解</span><span class="small">' + (e.title || "") + (e.seconds != null ? " ／ " + e.seconds + "秒" : "") + "</span>";
+    return '<div class="rank-row"><span class="rank-no">' + no + '</span><span class="rank-name">' +
+      escapeHtml(e.name) + '</span><span class="rank-score">' + score + "</span></div>";
+  }).join("");
+}
+function escapeHtml(s) {
+  return String(s).replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+async function loadRanking(targetId, name) {
+  try {
+    const url = "/api/ranking" + (name ? "?name=" + encodeURIComponent(name) : "");
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data.ok) throw new Error("ng");
+    $(targetId).innerHTML = rankRows(data.entries);
+    return data;
+  } catch (e) {
+    $(targetId).innerHTML = '<p class="rank-empty">ランキングは準備中です。</p>';
+    return null;
+  }
+}
+loadRanking("top-ranking", playerName);
+
+/* ---------- game ---------- */
+$("start-btn").addEventListener("click", () => {
+  const name = $("name-input").value.replace(/\s+/g, " ").trim();
+  if (!name) {
+    alert("名前を入れてね（ランキングに載る名前だよ）");
+    $("name-input").focus();
+    return;
+  }
+  playerName = name.slice(0, 24);
+  localStorage.setItem("zq_name", playerName);
+  startGame();
+});
+
+function startGame() {
+  gameQs = shuffle(QUESTIONS).slice(0, GAME_LEN);
+  qIndex = 0;
+  correctCount = 0;
+  startAt = Date.now();
+  show("screen-game");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const item = gameQs[qIndex];
+  $("q-progress").textContent = "第" + (qIndex + 1) + "問 / " + GAME_LEN;
+  $("q-bar").style.width = (qIndex / GAME_LEN) * 100 + "%";
+  $("q-score").textContent = "⭕ " + correctCount;
+  $("q-text").textContent = item.q;
+  const box = $("q-choices");
+  box.innerHTML = "";
+  shuffle([item.a].concat(item.d)).forEach((choice) => {
+    const btn = document.createElement("button");
+    btn.className = "choice";
+    btn.textContent = choice;
+    btn.addEventListener("click", () => answer(btn, choice, item));
+    box.appendChild(btn);
+  });
+  $("q-feedback").classList.add("hidden");
+  $("next-btn").classList.add("hidden");
+}
+
+function answer(btn, choice, item) {
+  if (answered) return;
+  answered = true;
+  const isOk = choice === item.a;
+  if (isOk) correctCount++;
+  document.querySelectorAll(".choice").forEach((b) => {
+    b.disabled = true;
+    if (b.textContent === item.a) b.classList.add("correct");
+    else if (b === btn) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  $("q-score").textContent = "⭕ " + correctCount;
+  const fb = $("q-feedback");
+  fb.className = "feedback " + (isOk ? "ok" : "ng");
+  fb.innerHTML = '<span class="verdict">' + (isOk ? "⭕ 正解！" : "❌ 残念… 正解は「" + escapeHtml(item.a) + "」") +
+    '</span><p class="ep">' + escapeHtml(item.ep) + "</p>";
+  const nb = $("next-btn");
+  nb.textContent = qIndex + 1 >= GAME_LEN ? "結果を見る" : "次の問題へ";
+  nb.classList.remove("hidden");
+}
+
+$("next-btn").addEventListener("click", () => {
+  qIndex++;
+  if (qIndex >= GAME_LEN) finishGame();
+  else renderQuestion();
+});
+
+/* ---------- result ---------- */
+function buildShareText(correct, title) {
+  return "ずごマニアクイズに挑戦！\n" +
+    GAME_LEN + "問中" + correct + "問正解、称号は「" + title + "」でした！\n" +
+    "ずごのこと、どれだけ知ってますか？\n" +
+    "#ずごマニアクイズ\n\n@zugo25";
+}
+
+async function finishGame() {
+  const seconds = Math.max(1, Math.round((Date.now() - startAt) / 1000));
+  const title = titleFor(correctCount);
+  $("r-correct").textContent = correctCount;
+  $("r-title").textContent = title;
+  $("r-sub").textContent = "かかった時間：" + seconds + "秒 ／ " + playerName + " さん";
+  $("share-text").textContent = buildShareText(correctCount, title);
+  show("screen-result");
+  $("my-runs").innerHTML = '<p class="rank-empty">記録を登録中…</p>';
+  $("result-ranking").innerHTML = '<p class="rank-empty">読み込み中…</p>';
+  try {
+    const res = await fetch("/api/score", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: playerName, correct: correctCount, seconds }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error("ng");
+    const rankLine = data.rank ? "全体ランキング " + data.rank + "位 / " + data.total + "人中" : "";
+    $("my-runs").innerHTML =
+      (rankLine ? '<p class="howto" style="margin-bottom:8px;">' + rankLine + "</p>" : "") +
+      data.myRuns.map((r, i) =>
+        '<div class="rank-row"><span class="rank-no">' + (i + 1) + '</span>' +
+        '<span class="rank-name">' + r.correct + '問正解（' + escapeHtml(r.title) + '）</span>' +
+        '<span class="rank-score"><span class="small">' + r.seconds + "秒</span></span></div>"
+      ).join("");
+  } catch (e) {
+    $("my-runs").innerHTML = '<p class="rank-empty">ランキングへの登録は準備中です。</p>';
+  }
+  loadRanking("result-ranking", playerName);
+}
+
+$("copy-btn").addEventListener("click", async () => {
+  const text = $("share-text").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    $("copy-btn").textContent = "コピーしたよ！Xに貼ってね";
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    $("copy-btn").textContent = "コピーしたよ！Xに貼ってね";
+  }
+  setTimeout(() => { $("copy-btn").textContent = "投稿文をコピー"; }, 2500);
+});
+$("again-btn").addEventListener("click", startGame);
+$("back-btn").addEventListener("click", () => {
+  show("screen-top");
+  loadRanking("top-ranking", playerName);
+});
+</script>
+</body>
+</html>
